@@ -27,6 +27,7 @@
         <th> Genre </th>
         <th> Rating </th>
         <th> Price </th>
+        <th>Stock</th>
       </thead>
       <tr v-for="b,i in books" @click="inspect(i)">
         <td>{{ b.title }}</td>
@@ -34,18 +35,26 @@
         <td>{{ b.genre?.name || b.genre }}</td>
         <td>{{ stars[b.rating||1+(4-i)%5] }} ({{ b.reviews||b.ID%49 }}) </td>
         <td>{{ b.currency?.symbol || b.currency }} {{ b.price }}</td>
+        <th>{{ b.stock }}</th>
       </tr>
     </table>
 
     <div v-if="details">
       <label style="text-align:right">
         <span :class="order"> {{ order.succeeded || order.failed }} </span>
+        <span :class="AddValue"> {{ AddValue.succeeded || AddValue.failed }} </span>
         <span  class="stock"> {{ details.stock }} in stock </span>
       </label>
       <form @submit.prevent="submitOrder" style="float:right; display:flex; flex-direction:row-reverse">
         <input type="number" v-model="order.quantity" v-bind:class="{ failed: order.failed }" style="width:5em">
         <input type="submit" value="Order:" class="muted-button">
       </form>
+      
+      <form @submit.prevent="AddStock" style="float:right; display:flex; flex-direction:row-reverse">
+        <input type="number" v-model="AddValue.quantity" v-bind:class="{ failed: AddValue.failed }" style="width:5em">
+        <input type="submit" value="AddStock:" class="muted-button">
+      </form>
+
       <h4> {{ details.title }} </h4>
       <p> {{ details.descr }} </p>
     </div>

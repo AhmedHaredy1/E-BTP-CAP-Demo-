@@ -9,14 +9,48 @@ createApp ({ setup() {
   const stars = [ '☆☆☆☆☆', '★☆☆☆☆', '★★☆☆☆', '★★★☆☆', '★★★★☆', '★★★★★' ]
   const books = ref([]), details = ref()
   const order = reactive({ quantity:1 })
+  const AddValue = reactive({ quantity:1 })
 
-  return { books, details, order, stars,
+  return { books, details, order, stars, AddValue,
 
-    async fetch ($) {
-      books.value = await GET `ListOfBooks?$expand=genre($select=name),currency($select=symbol)${
-        $ ? `&$search=${$}` : ''
-      }`
-    },
+
+//   async fetch ($) {
+//   const isNumber = $ && !isNaN($);
+
+//   books.value = await GET `ListOfBooks?$expand=genre($select=name),currency($select=symbol)${
+//     isNumber 
+//       ? `&$filter=price eq ${$} or stock eq ${$}`
+//       : $ 
+//         ? `&$search=${$}`
+//         : ''
+//   }`
+// }
+
+async fetch ($) {
+  if (!$) {
+    books.value = await GET `ListOfBooks?$expand=genre($select=name),currency($select=symbol)`
+    return
+  }
+
+  const isNumber = !isNaN($)
+
+  // build filter across all fields
+  const filter = [
+    `contains(title,'${$}')`,
+    `contains(author,'${$}')`,
+    `genre/name eq '${$}'`
+  ]
+
+  if (isNumber) {
+    filter.push(`price eq ${$}`)
+    filter.push(`stock eq ${$}`)
+  }
+
+  books.value = await GET `ListOfBooks?$expand=genre($select=name),currency($select=symbol)&$filter=${filter.join(' or ')}`
+}
+
+
+,
 
     async inspect (index) {
       let b = details.value = books.value [index], ID = order.book = b.ID
@@ -34,6 +68,21 @@ createApp ({ setup() {
         details.value.stock = stock
       } catch (e) {
         order.failed = e.message
+        throw e
+      }
+    },
+    async AddStock() {
+      AddValue.succeeded = AddValue.failed = undefined // reset messages displayed before
+      try {
+        // let lbook = order.book
+        // AddValue.book = lbook
+        let { book, quantity } = order
+        quantity = AddValue.quantity
+        let { stock } = await POST (`AddStock`, { book, quantity })
+        AddValue.succeeded = `Successfully ordered ${AddValue.quantity} item(s).`
+        details.value.stock = stock
+      } catch (e) {
+        AddValue.failed = e.message
         throw e
       }
     },

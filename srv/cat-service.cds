@@ -12,6 +12,7 @@ service CatalogService {
     *, author.name as author
   } excluding { createdBy, modifiedBy };
 
-  @requires: 'authenticated-user'
+  // @requires: 'authenticated-user'
   action submitOrder ( book: Books:ID, quantity: Integer ) returns { stock: Integer };
+  action AddStock ( book: Books:ID, quantity: Integer ) returns { stock: Integer };
 }
